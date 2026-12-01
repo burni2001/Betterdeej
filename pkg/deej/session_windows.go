@@ -16,6 +16,11 @@ import (
 var errNoSuchProcess = errors.New("No such process")
 var errRefreshSessions = errors.New("Trigger session refresh")
 
+// PID returns the id of the process this session belongs to
+func (s *wcaSession) PID() uint32 {
+	return s.pid
+}
+
 type wcaSession struct {
 	baseSession
 

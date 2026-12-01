@@ -34,6 +34,9 @@ type CanonicalConfig struct {
 		Exclude []string // process names that are never treated as games
 	}
 
+	// output device (lowercase name substring) that detected games get routed to when routing is enabled
+	RouteTargetDevice string
+
 	logger             *zap.SugaredLogger
 	notifier           Notifier
 	stopWatcherChannel chan bool
@@ -63,6 +66,7 @@ const (
 	configKeyGameDevices         = "game_detection.devices"
 	configKeyGamePaths           = "game_detection.paths"
 	configKeyGameExclude         = "game_detection.exclude"
+	configKeyRouteTargetDevice   = "game_routing.target_device"
 
 	defaultCOMPort  = "COM4"
 	defaultBaudRate = 9600
@@ -99,6 +103,7 @@ func NewConfig(logger *zap.SugaredLogger, notifier Notifier) (*CanonicalConfig, 
 	userConfig.SetDefault(configKeyInvertSliders, false)
 	userConfig.SetDefault(configKeyCOMPort, defaultCOMPort)
 	userConfig.SetDefault(configKeyBaudRate, defaultBaudRate)
+	userConfig.SetDefault(configKeyRouteTargetDevice, "cable input")
 	userConfig.SetDefault(configKeyGameDevices, []string{"cable input"})
 	userConfig.SetDefault(configKeyGamePaths, []string{
 		`\steamapps\common\`, `\epic games\`, `\gog galaxy\games\`, `\xboxgames\`,
@@ -261,6 +266,7 @@ func (cc *CanonicalConfig) populateFromVipers() error {
 	cc.GameDetection.Devices = lowerAll(cc.userConfig.GetStringSlice(configKeyGameDevices))
 	cc.GameDetection.Paths = lowerAll(cc.userConfig.GetStringSlice(configKeyGamePaths))
 	cc.GameDetection.Exclude = lowerAll(cc.userConfig.GetStringSlice(configKeyGameExclude))
+	cc.RouteTargetDevice = strings.ToLower(cc.userConfig.GetString(configKeyRouteTargetDevice))
 
 	cc.logger.Debug("Populated config fields from vipers")
 

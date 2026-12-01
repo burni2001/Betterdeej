@@ -23,6 +23,14 @@ func (d *Deej) initializeTray(onDone func()) {
 		refreshSessions := systray.AddMenuItem("Re-scan audio sessions", "Manually refresh audio sessions if something's stuck")
 		refreshSessions.SetIcon(icon.RefreshSessions)
 
+		routeGames := systray.AddMenuItem("Route games to Cable", "Send detected games to the virtual cable output")
+		if d.config.RouteGamesEnabled() {
+			routeGames.Check()
+		}
+		if util.Linux() {
+			routeGames.Hide()
+		}
+
 		if d.version != "" {
 			systray.AddSeparator()
 			versionInfo := systray.AddMenuItem(d.version, "")
@@ -55,6 +63,22 @@ func (d *Deej) initializeTray(onDone func()) {
 					if err := util.OpenExternal(logger, editor, userConfigFilepath); err != nil {
 						logger.Warnw("Failed to open config file for editing", "error", err)
 					}
+
+				// toggle game routing
+				case <-routeGames.ClickedCh:
+					enabled := !d.config.RouteGamesEnabled()
+					if err := d.config.SetRouteGamesEnabled(enabled); err != nil {
+						logger.Warnw("Failed to save game routing preference", "error", err)
+					}
+
+					if enabled {
+						routeGames.Check()
+					} else {
+						routeGames.Uncheck()
+					}
+
+					logger.Infow("Game routing toggled", "enabled", enabled)
+					d.sessions.refreshSessions(true)
 
 				// refresh sessions
 				case <-refreshSessions.ClickedCh:

@@ -24,6 +24,7 @@ type sessionMap struct {
 	lastSessionRefresh time.Time
 	unmappedSessions   []Session
 	gameSessions       []Session
+	routedPids         map[uint32]bool // pids already routed to the target device
 }
 
 const (
@@ -85,6 +86,7 @@ func (m *sessionMap) initialize() error {
 
 	m.setupOnConfigReload()
 	m.setupOnSliderMove()
+	m.setupRoutingScan()
 
 	return nil
 }
@@ -133,6 +135,8 @@ func (m *sessionMap) getAndAddSessions() error {
 			m.unmappedSessions = append(m.unmappedSessions, session)
 		}
 	}
+
+	m.routeGames(sessions)
 
 	m.logger.Infow("Got all audio sessions successfully", "sessionMap", m)
 
