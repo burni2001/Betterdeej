@@ -200,6 +200,10 @@ func (s *settingsServer) handleHints(w http.ResponseWriter, r *http.Request) {
 		sm.lock.Unlock()
 	}
 
+	for _, name := range listRenderDevices() {
+		deviceNames[name] = true
+	}
+
 	for _, special := range []string{
 		masterSessionName, inputSessionName, systemSessionName,
 		specialTargetTransformPrefix + specialTargetCurrentWindow,

@@ -60,17 +60,21 @@ footer { color:var(--muted); font-size:13px; text-align:center; margin-top:8px; 
   </section>
 
   <section>
-    <h2>Game detection and routing</h2>
-    <p class="hint">Used by the deej.games target. All matching is case-insensitive substring matching.</p>
+    <h2>Game detection for deej.games</h2>
+    <p class="hint">You can use 'deej.games' to control all games. Matching is case-insensitive substring matching, one entry per line.</p>
+    <label for="gPaths">Executable paths that identify a game</label>
+    <textarea id="gPaths" spellcheck="false"></textarea>
+    <label for="gExclude">Processes that are never identified as games</label>
+    <textarea id="gExclude" spellcheck="false"></textarea>
+    <label for="gDevices">List of all output devices that will be detected as games</label>
+    <textarea id="gDevices" spellcheck="false"></textarea>
+  </section>
+
+  <section>
+    <h2>Audio routing</h2>
+    <p class="hint">You can route game audio to a specific output device. Pick one from the list or type part of its name.</p>
     <label for="routeTarget">Route games to output device</label>
     <input type="text" id="routeTarget" list="deviceList" spellcheck="false">
-    <label for="gDevices">Devices whose sessions count as games</label>
-    <textarea id="gDevices" spellcheck="false"></textarea>
-    <label for="gPaths">Executable path fragments that mark a game</label>
-    <textarea id="gPaths" spellcheck="false"></textarea>
-    <label for="gExclude">Processes that are never games</label>
-    <textarea id="gExclude" spellcheck="false"></textarea>
-    <p class="hint">One entry per line.</p>
   </section>
 
   <footer>Created by Börni (burni2001)</footer>

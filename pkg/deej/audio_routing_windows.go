@@ -183,6 +183,58 @@ func findRenderDeviceID(substr string) (string, string, error) {
 	return "", "", errors.New("no active render device matches " + substr)
 }
 
+// listRenderDevices returns the friendly names of all active render devices (runs on its own COM thread)
+func listRenderDevices() []string {
+	done := make(chan []string, 1)
+
+	go func() {
+		runtime.LockOSThread()
+		defer runtime.UnlockOSThread()
+
+		_ = ole.CoInitializeEx(0, ole.COINIT_APARTMENTTHREADED)
+		defer ole.CoUninitialize()
+
+		var names []string
+
+		defer func() {
+			_ = recover()
+			done <- names
+		}()
+
+		var enumerator *wca.IMMDeviceEnumerator
+		if err := wca.CoCreateInstance(
+			wca.CLSID_MMDeviceEnumerator, 0, wca.CLSCTX_ALL, wca.IID_IMMDeviceEnumerator, &enumerator); err != nil {
+			return
+		}
+		defer enumerator.Release()
+
+		var collection *wca.IMMDeviceCollection
+		if err := enumerator.EnumAudioEndpoints(wca.ERender, routingDeviceStateOK, &collection); err != nil {
+			return
+		}
+		defer collection.Release()
+
+		var count uint32
+		if err := collection.GetCount(&count); err != nil {
+			return
+		}
+
+		for i := uint32(0); i < count; i++ {
+			var device *wca.IMMDevice
+			if err := collection.Item(i, &device); err != nil {
+				continue
+			}
+
+			if name, _ := deviceNameAndID(device); name != "" {
+				names = append(names, name)
+			}
+			device.Release()
+		}
+	}()
+
+	return <-done
+}
+
 func deviceNameAndID(device *wca.IMMDevice) (name string, id string) {
 	var store *wca.IPropertyStore
 	if err := device.OpenPropertyStore(wca.STGM_READ, &store); err != nil {

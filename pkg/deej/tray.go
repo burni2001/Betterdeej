@@ -20,13 +20,13 @@ func (d *Deej) initializeTray(onDone func()) {
 		settings := systray.AddMenuItem("Settings…", "Open the settings page in your browser")
 		settingsServer := newSettingsServer(d)
 
-		editConfig := systray.AddMenuItem("Edit configuration", "Open config file with notepad")
+		editConfig := systray.AddMenuItem("Edit config.yaml in editor", "Open config file with notepad")
 		editConfig.SetIcon(icon.EditConfig)
 
 		refreshSessions := systray.AddMenuItem("Re-scan audio sessions", "Manually refresh audio sessions if something's stuck")
 		refreshSessions.SetIcon(icon.RefreshSessions)
 
-		routeGames := systray.AddMenuItem("Route games to Cable", "Send detected games to the virtual cable output")
+		routeGames := systray.AddMenuItem("Auto change game audio output device", "Send detected games to the virtual cable output")
 		if d.config.RouteGamesEnabled() {
 			routeGames.Check()
 		}
