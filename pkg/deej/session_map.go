@@ -23,6 +23,7 @@ type sessionMap struct {
 
 	lastSessionRefresh time.Time
 	unmappedSessions   []Session
+	gameSessions       []Session
 }
 
 const (
@@ -39,6 +40,9 @@ const (
 
 	// targets all currently unmapped sessions (experimental)
 	specialTargetAllUnmapped = "unmapped"
+
+	// targets all automatically detected games (see game_detection in the config)
+	specialTargetGames = "games"
 
 	// this threshold constant assumes that re-acquiring all sessions is a kind of expensive operation,
 	// and needs to be limited in some manner. this value was previously user-configurable through a config
@@ -101,6 +105,7 @@ func (m *sessionMap) getAndAddSessions() error {
 	// mark that we're refreshing before anything else
 	m.lastSessionRefresh = time.Now()
 	m.unmappedSessions = nil
+	m.gameSessions = nil
 
 	sessions, err := m.sessionFinder.GetAllSessions()
 	if err != nil {
@@ -112,6 +117,18 @@ func (m *sessionMap) getAndAddSessions() error {
 		m.add(session)
 
 		if !m.sessionMapped(session) {
+
+			// detected games belong to deej.games (if a slider uses it) rather than to deej.unmapped
+			if m.gamesTargetUsed() && m.isGame(session) {
+				info := session.(gameInfo)
+				m.logger.Infow("Tracking detected game session",
+					"session", session,
+					"device", info.DeviceName(),
+					"exePath", info.ExePath())
+				m.gameSessions = append(m.gameSessions, session)
+				continue
+			}
+
 			m.logger.Debugw("Tracking unmapped session", "session", session)
 			m.unmappedSessions = append(m.unmappedSessions, session)
 		}
@@ -318,9 +335,64 @@ func (m *sessionMap) applyTargetTransform(specialTargetName string) []string {
 		}
 
 		return targetKeys
+
+	// get automatically detected games
+	case specialTargetGames:
+		targetKeys := make([]string, len(m.gameSessions))
+		for sessionIdx, session := range m.gameSessions {
+			targetKeys[sessionIdx] = session.Key()
+		}
+
+		return targetKeys
 	}
 
 	return nil
+}
+
+// returns true if any slider is bound to deej.games
+func (m *sessionMap) gamesTargetUsed() bool {
+	used := false
+
+	m.deej.config.SliderMapping.iterate(func(sliderIdx int, targets []string) {
+		for _, target := range targets {
+			if strings.ToLower(target) == specialTargetTransformPrefix+specialTargetGames {
+				used = true
+			}
+		}
+	})
+
+	return used
+}
+
+// returns true if a session looks like a game, based on the game_detection config:
+// it plays on one of the configured devices (e.g. a virtual cable) or its executable lives in a known games folder
+func (m *sessionMap) isGame(session Session) bool {
+	info, ok := session.(gameInfo)
+	if !ok {
+		return false
+	}
+
+	detection := m.deej.config.GameDetection
+
+	if funk.ContainsString(detection.Exclude, session.Key()) {
+		return false
+	}
+
+	deviceName := strings.ToLower(info.DeviceName())
+	for _, device := range detection.Devices {
+		if deviceName != "" && strings.Contains(deviceName, device) {
+			return true
+		}
+	}
+
+	exePath := strings.ToLower(info.ExePath())
+	for _, path := range detection.Paths {
+		if exePath != "" && strings.Contains(exePath, path) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (m *sessionMap) add(value Session) {

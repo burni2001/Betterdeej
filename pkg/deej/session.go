@@ -39,6 +39,24 @@ type baseSession struct {
 
 	// used by String(), needs to be set by child
 	humanReadableDesc string
+
+	// used by game detection (empty when unknown)
+	deviceName string // friendly name of the output device this session plays on
+	exePath    string // full path of the session's process image
+}
+
+// gameInfo is implemented by sessions that can tell where they play and where their executable lives
+type gameInfo interface {
+	DeviceName() string
+	ExePath() string
+}
+
+func (s *baseSession) DeviceName() string {
+	return s.deviceName
+}
+
+func (s *baseSession) ExePath() string {
+	return s.exePath
 }
 
 func (s *baseSession) Key() string {

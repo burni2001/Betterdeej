@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"syscall"
+	"unsafe"
 
 	ole "github.com/go-ole/go-ole"
 	ps "github.com/mitchellh/go-ps"
@@ -75,6 +77,7 @@ func newWCASession(
 		}
 
 		s.processName = process.Executable()
+		s.exePath = processImagePath(pid)
 		s.name = s.processName
 		s.humanReadableDesc = fmt.Sprintf("%s (pid %d)", s.processName, s.pid)
 	}
@@ -195,4 +198,31 @@ func (s *masterSession) String() string {
 
 func (s *masterSession) markAsStale() {
 	s.stale = true
+}
+
+var (
+	kernel32                       = syscall.NewLazyDLL("kernel32.dll")
+	procQueryFullProcessImageNameW = kernel32.NewProc("QueryFullProcessImageNameW")
+)
+
+// processImagePath returns the full executable path of a process, or "" if it can't be queried
+func processImagePath(pid uint32) string {
+	const processQueryLimitedInformation = 0x1000
+
+	handle, err := syscall.OpenProcess(processQueryLimitedInformation, false, pid)
+	if err != nil {
+		return ""
+	}
+	defer syscall.CloseHandle(handle)
+
+	buf := make([]uint16, 1024)
+	size := uint32(len(buf))
+
+	ret, _, _ := procQueryFullProcessImageNameW.Call(
+		uintptr(handle), 0, uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
+	if ret == 0 {
+		return ""
+	}
+
+	return syscall.UTF16ToString(buf[:size])
 }

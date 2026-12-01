@@ -503,6 +503,9 @@ func (sf *wcaSessionFinder) enumerateAndAddProcessSessions(
 			continue
 		}
 
+		// remember which output device this session plays on (used by game detection)
+		newSession.deviceName = endpointFriendlyName
+
 		// add it to our slice
 		*sessions = append(*sessions, newSession)
 	}

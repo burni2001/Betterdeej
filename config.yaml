@@ -2,6 +2,7 @@
 # you can use 'master' to indicate the master channel, or a list of process names to create a group
 # you can use 'mic' to control your mic input level (uses the default recording device)
 # you can use 'deej.unmapped' to control all apps that aren't bound to any slider (this ignores master, system, mic and device-targeting sessions)
+# you can use 'deej.games' to control all automatically detected games (see game_detection below)
 # windows only - you can use 'deej.current' to control the currently active app (whether full-screen or not)
 # windows only - you can use a device's full name, i.e. "Speakers (Realtek High Definition Audio)", to bind it. this works for both output and input devices
 # windows only - you can use 'system' to control the "system sounds" volume
@@ -25,3 +26,18 @@ baud_rate: 9600
 # adjust the amount of signal noise reduction depending on your hardware quality
 # supported values are "low" (excellent hardware), "default" (regular hardware) or "high" (bad, noisy hardware)
 noise_reduction: default
+
+# how 'deej.games' finds games (all values are case-insensitive substrings; every key is optional)
+# a session counts as a game if it plays on one of these output devices (e.g. a virtual cable)...
+# ...or if its executable path contains one of these folders. 'exclude' lists process names that are never games
+game_detection:
+  devices:
+    - cable input
+  paths:
+    - \steamapps\common\
+    - \epic games\
+    - \gog galaxy\games\
+    - \xboxgames\
+  exclude:
+    - obs64.exe
+    - discord.exe

@@ -27,6 +27,13 @@ type CanonicalConfig struct {
 
 	NoiseReductionLevel string
 
+	// settings for the deej.games target (all values lowercase)
+	GameDetection struct {
+		Devices []string // substrings of output device names whose sessions count as games
+		Paths   []string // substrings of executable paths that mark a game (e.g. "\steamapps\common\")
+		Exclude []string // process names that are never treated as games
+	}
+
 	logger             *zap.SugaredLogger
 	notifier           Notifier
 	stopWatcherChannel chan bool
@@ -53,6 +60,9 @@ const (
 	configKeyCOMPort             = "com_port"
 	configKeyBaudRate            = "baud_rate"
 	configKeyNoiseReductionLevel = "noise_reduction"
+	configKeyGameDevices         = "game_detection.devices"
+	configKeyGamePaths           = "game_detection.paths"
+	configKeyGameExclude         = "game_detection.exclude"
 
 	defaultCOMPort  = "COM4"
 	defaultBaudRate = 9600
@@ -89,6 +99,15 @@ func NewConfig(logger *zap.SugaredLogger, notifier Notifier) (*CanonicalConfig, 
 	userConfig.SetDefault(configKeyInvertSliders, false)
 	userConfig.SetDefault(configKeyCOMPort, defaultCOMPort)
 	userConfig.SetDefault(configKeyBaudRate, defaultBaudRate)
+	userConfig.SetDefault(configKeyGameDevices, []string{"cable input"})
+	userConfig.SetDefault(configKeyGamePaths, []string{
+		`\steamapps\common\`, `\epic games\`, `\gog galaxy\games\`, `\xboxgames\`,
+	})
+	userConfig.SetDefault(configKeyGameExclude, []string{
+		"obs64.exe", "obs32.exe", "discord.exe",
+		"medal.exe", "medalencoder.exe", "medalsteamutils.exe",
+		"steam.exe", "steamwebhelper.exe", "steamservice.exe",
+	})
 
 	internalConfig := viper.New()
 	internalConfig.SetConfigName(internalConfigName)
@@ -239,6 +258,10 @@ func (cc *CanonicalConfig) populateFromVipers() error {
 	cc.InvertSliders = cc.userConfig.GetBool(configKeyInvertSliders)
 	cc.NoiseReductionLevel = cc.userConfig.GetString(configKeyNoiseReductionLevel)
 
+	cc.GameDetection.Devices = lowerAll(cc.userConfig.GetStringSlice(configKeyGameDevices))
+	cc.GameDetection.Paths = lowerAll(cc.userConfig.GetStringSlice(configKeyGamePaths))
+	cc.GameDetection.Exclude = lowerAll(cc.userConfig.GetStringSlice(configKeyGameExclude))
+
 	cc.logger.Debug("Populated config fields from vipers")
 
 	return nil
@@ -250,4 +273,15 @@ func (cc *CanonicalConfig) onConfigReloaded() {
 	for _, consumer := range cc.reloadConsumers {
 		consumer <- true
 	}
+}
+
+func lowerAll(values []string) []string {
+	result := make([]string, 0, len(values))
+	for _, value := range values {
+		if value = strings.ToLower(strings.TrimSpace(value)); value != "" {
+			result = append(result, value)
+		}
+	}
+
+	return result
 }
