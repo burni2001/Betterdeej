@@ -1,43 +1,85 @@
-# process names are case-insensitive
-# you can use 'master' to indicate the master channel, or a list of process names to create a group
-# you can use 'mic' to control your mic input level (uses the default recording device)
-# you can use 'deej.unmapped' to control all apps that aren't bound to any slider (this ignores master, system, mic and device-targeting sessions)
-# you can use 'deej.games' to control all automatically detected games (see game_detection below)
-# windows only - you can use 'deej.current' to control the currently active app (whether full-screen or not)
-# windows only - you can use a device's full name, i.e. "Speakers (Realtek High Definition Audio)", to bind it. this works for both output and input devices
-# windows only - you can use 'system' to control the "system sounds" volume
-# important: slider indexes start at 0, regardless of which analog pins you're using!
+# ============================================================
+#  Betterdeej config  (changes are applied live, no restart)
+# ============================================================
+
+
+# ------------------------------------------------------------
+#  1. Slider mapping
+# ------------------------------------------------------------
+# Slider indexes start at 0, regardless of which analog pins you're using!
+# Several targets per slider: use a list, e.g.  3: [chrome.exe, firefox.exe]
+#
+# Possible targets:
+#   - a process name, e.g. chrome.exe (case-insensitive)
+#   - master          the master channel
+#   - mic             mic input level (default recording device)
+#   - system          the "system sounds" volume (Windows only)
+#   - a device's full name, e.g. "Speakers (Realtek High Definition Audio)"
+#                     works for output and input devices (Windows only)
+#   - deej.current    the currently active app (Windows only, experimental)
+#   - deej.unmapped   all apps not bound to any slider; ignores master, system,
+#                     mic and device sessions; detected games are excluded when
+#                     a slider uses deej.games (experimental)
+#   - deej.games      all detected games (see section 4)
 slider_mapping:
   0: master
   1: chrome.exe
   2: spotify.exe
-  3:
-    - pathofexile_x64.exe
-    - rocketleague.exe
+  3: [pathofexile_x64.exe, rocketleague.exe]
   4: discord.exe
 
-# set this to true if you want the controls inverted (i.e. top is 0%, bottom is 100%)
+# Set to true to invert the controls (top is 0%, bottom is 100%)
 invert_sliders: false
 
-# settings for connecting to the arduino board
+
+# ------------------------------------------------------------
+#  2. Hardware (Arduino connection)
+# ------------------------------------------------------------
 com_port: COM4
 baud_rate: 9600
 
-# adjust the amount of signal noise reduction depending on your hardware quality
-# supported values are "low" (excellent hardware), "default" (regular hardware) or "high" (bad, noisy hardware)
+# Signal noise reduction, depending on your hardware quality:
+# "low" (excellent hardware), "default" (regular), "high" (bad, noisy hardware)
 noise_reduction: default
 
-# how 'deej.games' finds games (all values are case-insensitive substrings; every key is optional)
-# a session counts as a game if it plays on one of these output devices (e.g. a virtual cable)...
-# ...or if its executable path contains one of these folders. 'exclude' lists process names that are never games
+
+# ------------------------------------------------------------
+#  3. Game detection for deej.games
+# ------------------------------------------------------------
+# Lets the slider target 'deej.games' control all games at once.
+# A session counts as a game if its output device or executable path matches
+# an entry below (case-insensitive substring match). 'exclude' always wins.
 game_detection:
+  # Processes that are never identified as games
+  exclude:
+    - obs64.exe
+    - discord.exe
+    - medal.exe
+    - medalencoder.exe
+    - medalsteamutils.exe
+    - steam.exe
+    - steamwebhelper.exe
+    - steamservice.exe
+
+  # Output devices whose sessions count as games
   devices:
-    - cable input
+    - CABLE Input (VB-Audio Virtual Cable)
+
+  # Executable path fragments that identify a game
   paths:
     - \steamapps\common\
     - \epic games\
     - \gog galaxy\games\
     - \xboxgames\
-  exclude:
-    - obs64.exe
-    - discord.exe
+    - \Amazon Games\
+    - \EA Games\
+
+
+# ------------------------------------------------------------
+#  4. Audio routing
+# ------------------------------------------------------------
+# Detected games are automatically moved to this output device.
+# Switch it on/off in the tray menu ("Auto change game audio output device").
+# The value is matched as a case-insensitive part of the device name.
+game_routing:
+  target_device: CABLE Input (VB-Audio Virtual Cable)
