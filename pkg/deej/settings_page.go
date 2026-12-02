@@ -46,7 +46,7 @@ footer { color:var(--muted); font-size:13px; text-align:center; margin-top:8px; 
     <p class="hint">One row per slider (indexes start at 0). Separate several targets with commas, e.g. <code>chrome.exe, firefox.exe</code>. Special targets: master, mic, system, deej.current, deej.unmapped, deej.games.</p>
     <div id="sliders"></div>
     <button id="addSlider" type="button">+ Add slider</button>
-    <label class="check"><input type="checkbox" id="invert"> Invert sliders (top is 0%)</label>
+    <label class="check"><input type="checkbox" id="invert"> Invert the controls</label>
   </section>
 
   <section>
