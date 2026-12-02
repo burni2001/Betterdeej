@@ -12,6 +12,7 @@ func (d *Deej) initializeTray(onDone func()) {
 
 	onReady := func() {
 		logger.Debug("Tray instance ready")
+		d.watchTrayIconRecovery(logger)
 
 		systray.SetTemplateIcon(icon.DeejLogo, icon.DeejLogo)
 		systray.SetTitle("deej")
